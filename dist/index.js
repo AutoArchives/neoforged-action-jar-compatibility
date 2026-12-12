@@ -50120,7 +50120,7 @@ ${oldMessage}
 </details>`;
         }
         if (message && isBreaking) {
-            const uploadedUrl = await upload(JSON.stringify(jccJson));
+            const uploadedUrl = await upload(JSON.stringify(jccJson), 'jcc.json');
             console.log(`Uploaded JCC file to ${uploadedUrl}`);
             message =
                 `@${pr.user.login}, this PR introduces breaking changes.\n${isBeta
@@ -50204,7 +50204,19 @@ async function getSelfComment(octo, prNumber) {
     }
     return undefined;
 }
-async function upload(content) {
+async function upload(content, filename) {
+    const gistToken = process_1.default.env['GIST_TOKEN'];
+    if (gistToken) {
+        const files = {};
+        files[filename] = {
+            content: content
+        };
+        const result = await (0, github_1.getOctokit)(gistToken).rest.gists.create({
+            description: `JCC output from ${(0, utils_1.getRunURL)()}`,
+            files
+        });
+        return result.data.files[filename].raw_url;
+    }
     const uploadResponse = await fetch('https://api.mclo.gs/1/log', {
         method: 'POST',
         headers: {

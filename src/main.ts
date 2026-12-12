@@ -1,5 +1,5 @@
-import { getOcto } from './utils'
-import { context } from '@actions/github'
+import { getOcto, getRunURL } from './utils'
+import { context, getOctokit } from '@actions/github'
 import { PullRequest } from './types'
 import { GitHub } from '@actions/github/lib/utils'
 import { CheckRun } from './check_runs'
@@ -223,7 +223,7 @@ ${oldMessage}
 </details>`
     }
     if (message && isBreaking) {
-      const uploadedUrl = await upload(JSON.stringify(jccJson))
+      const uploadedUrl = await upload(JSON.stringify(jccJson), 'jcc.json')
       console.log(`Uploaded JCC file to ${uploadedUrl}`)
 
       message =
@@ -354,7 +354,20 @@ type UploadResponse = {
   raw: string
 }
 
-async function upload(content: string): Promise<string> {
+async function upload(content: string, filename: string): Promise<string> {
+  const gistToken = process.env['GIST_TOKEN']
+  if (gistToken) {
+    const files = {} as any
+    files[filename] = {
+      content: content
+    }
+    const result = await getOctokit(gistToken).rest.gists.create({
+      description: `JCC output from ${getRunURL()}`,
+      files
+    })
+    return result.data.files![filename]!.raw_url!
+  }
+
   const uploadResponse = await fetch('https://api.mclo.gs/1/log', {
     method: 'POST',
     headers: {
