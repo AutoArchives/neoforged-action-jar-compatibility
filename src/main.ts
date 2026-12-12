@@ -223,6 +223,15 @@ ${oldMessage}
 </details>`
     }
     if (message && isBreaking) {
+      const repo = await octo.rest.repos.get({
+        ...context.repo
+      })
+      const uploadedUrl = await upload(
+        repo.data.id,
+        JSON.stringify(jccJson),
+        'jcc.json'
+      )
+
       message =
         `@${pr.user.login}, this PR introduces breaking changes.\n${
           isBeta
@@ -232,7 +241,7 @@ ${oldMessage}
           context.repo.owner
         }/${context.repo.repo}/commit/${pr.head.sha}).\n` +
         message +
-        `\n\nYou can view the WAIFU report [here](https://waifu.neoforged.net/jcc-analysis?report=${btoa(JSON.stringify(jccJson))}).`
+        `\n\nYou can view the WAIFU report [here](https://waifu.neoforged.net/jcc-analysis?report=${encodeURIComponent(uploadedUrl)}).`
       let commentUrl = selfComment?.html_url
       if (selfComment) {
         await octo.rest.issues.updateComment({
@@ -345,4 +354,69 @@ async function getSelfComment(
     }
   }
   return undefined
+}
+
+type GitHubError = {
+  message?: string
+  documentation_url?: string
+}
+
+type UploadResponse = {
+  href?: string
+  url?: string
+  asset_url?: string
+}
+
+async function parseJson<T>(response: Response): Promise<T> {
+  const text = await response.text()
+
+  let body: unknown
+  try {
+    body = text ? JSON.parse(text) : undefined
+  } catch {
+    body = text
+  }
+
+  if (!response.ok) {
+    const message =
+      typeof body === 'object' &&
+      body !== null &&
+      'message' in body &&
+      typeof (body as GitHubError).message === 'string'
+        ? (body as GitHubError).message
+        : text || response.statusText
+
+    throw new Error(`GitHub request failed (${response.status}): ${message}`)
+  }
+
+  return body as T
+}
+
+async function upload(
+  repoId: number,
+  content: string,
+  filename: string
+): Promise<string> {
+  const contentType = 'application/json'
+
+  const uploadUrl = new URL(
+    'https://uploads.github.com/user-attachments/assets'
+  )
+
+  uploadUrl.searchParams.set('name', filename)
+  uploadUrl.searchParams.set('content_type', contentType)
+  uploadUrl.searchParams.set('repository_id', String(repoId))
+
+  const uploadResponse = await fetch(uploadUrl, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+      Accept: 'application/json',
+      'Content-Type': 'application/json'
+    },
+    body: new TextEncoder().encode(content)
+  })
+
+  const uploaded = await parseJson<UploadResponse>(uploadResponse)
+  return (uploaded.href ?? uploaded.url ?? uploaded.asset_url)!
 }
