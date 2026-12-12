@@ -48830,6 +48830,7 @@ const axios_1 = __importDefault(__nccwpck_require__(8757));
 const process_1 = __importDefault(__nccwpck_require__(7282));
 const jszip_1 = __importDefault(__nccwpck_require__(3592));
 const core_1 = __nccwpck_require__(2186);
+const LABEL_NAME = 'breaking change';
 async function run() {
     const octo = (0, utils_1.getOcto)();
     const workflow_run = github_1.context.payload.workflow_run;
@@ -48997,7 +48998,9 @@ ${oldMessage}
             message =
                 `@${pr.user.login}, this PR introduces breaking changes.\n${isBeta
                     ? `Fortunately, this project is currently accepting breaking changes, but if they are not intentional, please revert them.`
-                    : `Unfortunately, this project is not accepting breaking changes right now. \nPlease revert them before this PR can be merged.`}\nLast checked commit: [${pr.head.sha}](https://github.com/${github_1.context.repo.owner}/${github_1.context.repo.repo}/commit/${pr.head.sha}).\n` + message;
+                    : `Unfortunately, this project is not accepting breaking changes right now. \nPlease revert them before this PR can be merged.`}\nLast checked commit: [${pr.head.sha}](https://github.com/${github_1.context.repo.owner}/${github_1.context.repo.repo}/commit/${pr.head.sha}).\n` +
+                    message +
+                    `\n\nYou can download the full report [here](${artifact.archive_download_url}).`;
             let commentUrl = selfComment?.html_url;
             if (selfComment) {
                 await octo.rest.issues.updateComment({
@@ -49014,6 +49017,14 @@ ${oldMessage}
                 });
                 commentUrl = res.data.html_url;
             }
+            // Add "breaking change" label if not already added
+            if (!pr.labels.find(l => l.name == LABEL_NAME)) {
+                await octo.rest.issues.addLabels({
+                    ...github_1.context.repo,
+                    issue_number: pr.number,
+                    labels: [LABEL_NAME]
+                });
+            }
             if (isBeta) {
                 await check.succeed(commentUrl, 'PR introduces breaking changes, but the project currently accepts breaking changes');
             }
@@ -49026,6 +49037,13 @@ ${oldMessage}
                 await octo.rest.issues.deleteComment({
                     ...github_1.context.repo,
                     comment_id: selfComment.id
+                });
+            }
+            if (pr.labels.find(l => l.name == LABEL_NAME)) {
+                await octo.rest.issues.removeLabel({
+                    ...github_1.context.repo,
+                    issue_number: pr.number,
+                    name: LABEL_NAME
                 });
             }
             await check.succeed(undefined, 'PR does not introduce breaking changes');

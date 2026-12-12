@@ -9,6 +9,8 @@ import process from 'process'
 import JSZip from 'jszip'
 import { getInput } from '@actions/core'
 
+const LABEL_NAME = 'breaking change'
+
 export async function run() {
   const octo = getOcto()
 
@@ -228,7 +230,9 @@ ${oldMessage}
             : `Unfortunately, this project is not accepting breaking changes right now. \nPlease revert them before this PR can be merged.`
         }\nLast checked commit: [${pr.head.sha}](https://github.com/${
           context.repo.owner
-        }/${context.repo.repo}/commit/${pr.head.sha}).\n` + message
+        }/${context.repo.repo}/commit/${pr.head.sha}).\n` +
+        message +
+        `\n\nYou can download the full report [here](${artifact.archive_download_url}).`
       let commentUrl = selfComment?.html_url
       if (selfComment) {
         await octo.rest.issues.updateComment({
@@ -245,6 +249,15 @@ ${oldMessage}
         commentUrl = res.data.html_url
       }
 
+      // Add "breaking change" label if not already added
+      if (!pr.labels.find(l => l.name == LABEL_NAME)) {
+        await octo.rest.issues.addLabels({
+          ...context.repo,
+          issue_number: pr.number,
+          labels: [LABEL_NAME]
+        })
+      }
+
       if (isBeta) {
         await check.succeed(
           commentUrl,
@@ -258,6 +271,15 @@ ${oldMessage}
         await octo.rest.issues.deleteComment({
           ...context.repo,
           comment_id: selfComment.id
+        })
+      }
+
+      // Remove the label if the PR is no longer introducing breaking changes
+      if (pr.labels.find(l => l.name == LABEL_NAME)) {
+        await octo.rest.issues.removeLabel({
+          ...context.repo,
+          issue_number: pr.number,
+          name: LABEL_NAME
         })
       }
 
