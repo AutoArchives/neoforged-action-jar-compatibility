@@ -49952,10 +49952,10 @@ const utils_1 = __nccwpck_require__(1798);
 const github_1 = __nccwpck_require__(3228);
 const check_runs_1 = __nccwpck_require__(1920);
 const core = __importStar(__nccwpck_require__(7484));
+const core_1 = __nccwpck_require__(7484);
 const axios_1 = __importDefault(__nccwpck_require__(7269));
 const process_1 = __importDefault(__nccwpck_require__(932));
 const jszip_1 = __importDefault(__nccwpck_require__(3922));
-const core_1 = __nccwpck_require__(7484);
 const LABEL_NAME = 'breaking change';
 async function run() {
     const octo = (0, utils_1.getOcto)();
@@ -50120,10 +50120,7 @@ ${oldMessage}
 </details>`;
         }
         if (message && isBreaking) {
-            const repo = await octo.rest.repos.get({
-                ...github_1.context.repo
-            });
-            const uploadedUrl = await upload(repo.data.id, JSON.stringify(jccJson), 'jcc.json');
+            const uploadedUrl = await upload(JSON.stringify(jccJson));
             console.log(`Uploaded JCC file to ${uploadedUrl}`);
             message =
                 `@${pr.user.login}, this PR introduces breaking changes.\n${isBeta
@@ -50207,43 +50204,18 @@ async function getSelfComment(octo, prNumber) {
     }
     return undefined;
 }
-async function parseJson(response) {
-    const text = await response.text();
-    let body;
-    try {
-        body = text ? JSON.parse(text) : undefined;
-    }
-    catch {
-        body = text;
-    }
-    if (!response.ok) {
-        const message = typeof body === 'object' &&
-            body !== null &&
-            'message' in body &&
-            typeof body.message === 'string'
-            ? body.message
-            : text || response.statusText;
-        throw new Error(`GitHub request failed (${response.status}): ${message}`);
-    }
-    return body;
-}
-async function upload(repoId, content, filename) {
-    const contentType = 'application/json';
-    const uploadUrl = new URL('https://uploads.github.com/user-attachments/assets');
-    uploadUrl.searchParams.set('name', filename);
-    uploadUrl.searchParams.set('content_type', contentType);
-    uploadUrl.searchParams.set('repository_id', String(repoId));
-    const uploadResponse = await fetch(uploadUrl, {
+async function upload(content) {
+    const uploadResponse = await fetch('https://api.mclo.gs/1/log', {
         method: 'POST',
         headers: {
-            Authorization: `Bearer ${process_1.default.env.GITHUB_TOKEN}`,
-            Accept: 'application/json',
             'Content-Type': 'application/json'
         },
-        body: new TextEncoder().encode(content)
+        body: JSON.stringify({
+            content: content
+        })
     });
-    const uploaded = await parseJson(uploadResponse);
-    return (uploaded.href ?? uploaded.url ?? uploaded.asset_url);
+    const uploaded = (await uploadResponse.json());
+    return uploaded.raw;
 }
 
 
