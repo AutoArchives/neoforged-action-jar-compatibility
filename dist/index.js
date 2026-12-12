@@ -49000,7 +49000,7 @@ ${oldMessage}
                     ? `Fortunately, this project is currently accepting breaking changes, but if they are not intentional, please revert them.`
                     : `Unfortunately, this project is not accepting breaking changes right now. \nPlease revert them before this PR can be merged.`}\nLast checked commit: [${pr.head.sha}](https://github.com/${github_1.context.repo.owner}/${github_1.context.repo.repo}/commit/${pr.head.sha}).\n` +
                     message +
-                    `\n\nYou can download the full report [here](${artifact.archive_download_url}).`;
+                    `\n\nYou can download the full report [here](https://github.com/${github_1.context.repo.owner}/${github_1.context.repo.repo}/actions/runs/${runId}).`;
             let commentUrl = selfComment?.html_url;
             if (selfComment) {
                 await octo.rest.issues.updateComment({
@@ -49039,6 +49039,7 @@ ${oldMessage}
                     comment_id: selfComment.id
                 });
             }
+            // Remove the label if the PR is no longer introducing breaking changes
             if (pr.labels.find(l => l.name == LABEL_NAME)) {
                 await octo.rest.issues.removeLabel({
                     ...github_1.context.repo,

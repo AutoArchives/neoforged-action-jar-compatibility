@@ -232,7 +232,7 @@ ${oldMessage}
           context.repo.owner
         }/${context.repo.repo}/commit/${pr.head.sha}).\n` +
         message +
-        `\n\nYou can download the full report [here](${artifact.archive_download_url}).`
+        `\n\nYou can download the full report [here](https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${runId}).`
       let commentUrl = selfComment?.html_url
       if (selfComment) {
         await octo.rest.issues.updateComment({
