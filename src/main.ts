@@ -232,7 +232,7 @@ ${oldMessage}
           context.repo.owner
         }/${context.repo.repo}/commit/${pr.head.sha}).\n` +
         message +
-        `\n\nYou can download the full report [here](https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${runId}).`
+        `\n\nYou can view the WAIFU report [here](https://waifu.neoforged.net/jcc-analysis?report=${btoa(JSON.stringify(jccJson))}).`
       let commentUrl = selfComment?.html_url
       if (selfComment) {
         await octo.rest.issues.updateComment({
