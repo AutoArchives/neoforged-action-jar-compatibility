@@ -231,6 +231,7 @@ ${oldMessage}
         JSON.stringify(jccJson),
         'jcc.json'
       )
+      console.log(`Uploaded JCC file to ${uploadedUrl}`)
 
       message =
         `@${pr.user.login}, this PR introduces breaking changes.\n${

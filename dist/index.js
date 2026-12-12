@@ -50124,6 +50124,7 @@ ${oldMessage}
                 ...github_1.context.repo
             });
             const uploadedUrl = await upload(repo.data.id, JSON.stringify(jccJson), 'jcc.json');
+            console.log(`Uploaded JCC file to ${uploadedUrl}`);
             message =
                 `@${pr.user.login}, this PR introduces breaking changes.\n${isBeta
                     ? `Fortunately, this project is currently accepting breaking changes, but if they are not intentional, please revert them.`
