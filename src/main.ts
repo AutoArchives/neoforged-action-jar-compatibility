@@ -223,7 +223,16 @@ ${oldMessage}
 </details>`
     }
     if (message && isBreaking) {
-      const uploadedUrl = await upload(JSON.stringify(jccJson), 'jcc.json')
+      const uploadedUrl = await upload(
+        JSON.stringify({
+          reports: jccJson,
+          _waifu_info: {
+            repository: context.repo,
+            pull_request: pr
+          }
+        }),
+        'jcc.json'
+      )
       console.log(`Uploaded JCC file to ${uploadedUrl}`)
 
       message =
